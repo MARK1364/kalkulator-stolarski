@@ -524,7 +524,7 @@
 <script>
 const NESTING_STORAGE_KEY = 'stolarnia_nesting_parts';
 const BOARD_OFFSET = 36;
-const OFFSETS = { dnoWidth: 21, dnoDepth: 20, tylWidth: 42, panel: 100, rail: 87, szklo: 85 };
+const OFFSETS = { dnoWidth: 21, dnoDepth: 20, tylWidth: 42, panel: 126, rail: 111, szklo: 85 };
 const HEIGHT_NO_INTERNAL = 90;
 // Mapa: nazwa szuflady (boczek) → wysokość pleców (tył) do obliczeń
 const HEIGHT_TO_TYL = { 90: 60, 131: 101, 178: 148, 213: 183 };
@@ -828,7 +828,7 @@ function calcRow(ext, runner, height, internal) {
 
     const isInternal = internal === 'Tak' && height !== HEIGHT_NO_INTERNAL;
     
-    // Panel TP LW-100, reling YO LW-87, szkło LW-85
+    // Panel TP LW-126, reling YO LW-111, szkło LW-85
     const panelW = isInternal && intW - OFFSETS.panel > 0 ? intW - OFFSETS.panel : 0;
     // Reling zawsze liczony gdy wewnętrzne = Tak
     const railW = isInternal && intW - OFFSETS.rail > 0 ? intW - OFFSETS.rail : 0;
