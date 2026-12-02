@@ -323,6 +323,36 @@
             }
             .summary-panel { max-height: 420px; }
         }
+        /* Telefon w poziomie (landscape) - lista formatek z przewijaniem */
+        @media (max-width: 900px) and (orientation: landscape) {
+            .main-content {
+                display: flex;
+                flex-direction: row;
+                overflow: hidden;
+            }
+            .table-wrap {
+                flex: 1;
+                overflow: auto;
+                padding: 8px 12px;
+            }
+            .summary-aside {
+                width: 280px;
+                flex: none;
+                padding: 8px;
+                overflow: hidden;
+            }
+            .summary-panel {
+                max-height: calc(100vh - 60px);
+                display: flex;
+                flex-direction: column;
+            }
+            .summary-head h2 { font-size: 16px; }
+            .summary-list-wrap {
+                flex: 1;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
         @media (max-width: 768px) {
             html { height: auto; }
             body {
@@ -415,12 +445,32 @@
             }
             .summary-panel {
                 display: block;
-                max-height: none;
-                overflow: visible;
+                max-height: 50vh;
+                overflow: hidden;
             }
             .summary-list-wrap {
                 display: block;
-                overflow: visible;
+                overflow-y: auto;
+                max-height: calc(50vh - 80px);
+                -webkit-overflow-scrolling: touch;
+            }
+            /* Przycisk do przewijania listy formatek */
+            .summary-scroll-hint {
+                display: flex;
+                justify-content: center;
+                padding: 8px;
+                background: linear-gradient(to bottom, #E8E4DD, transparent);
+                position: sticky;
+                bottom: 0;
+            }
+            .summary-scroll-btn {
+                background: #3D8B7A;
+                color: #fff;
+                border: none;
+                border-radius: 20px;
+                padding: 8px 16px;
+                font-size: 13px;
+                cursor: pointer;
             }
             .summary-actions .btn {
                 min-height: 48px;
