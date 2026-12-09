@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Obłe Meble – SDF Studio (Komody & Korpusy)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #14161a;
+      color: #e6e8ec;
+      overflow: hidden;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+    #panel {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      width: 330px;
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
+      background: rgba(20, 22, 27, 0.88);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 14px;
+      padding: 15px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+      font-size: 12.5px;
+    }
+    #panel::-webkit-scrollbar { width: 6px; }
+    #panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 4px; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .header h1 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #f3c68f;
+      letter-spacing: 0.2px;
+    }
+    .badge {
+      font-family: monospace;
+      font-size: 11px;
+      background: rgba(243, 198, 143, 0.14);
+      color: #f3c68f;
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+    .dims-bar {
+      display: flex;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      font-family: monospace;
+      font-size: 11.5px;
+      color: #cfd5df;
+    }
+    .dims-bar strong { color: #ffffff; }
+    .section {
+      margin-bottom: 12px;
+      padding-bottom: 11px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .section-title {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #8f98a6;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    button.choice {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: #d0d6e0;
+      padding: 6px 5px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 11.5px;
+      transition: all 0.15s;
+    }
+    button.choice:hover { background: rgba(255, 255, 255, 0.13); }
+    button.choice.active {
+      background: #c88b4b;
+      border-color: #e3a867;
+      color: #14161a;
+      font-weight: 600;
+    }
+    .swatch-row {
+      display: flex;
+      gap: 7px;
+      margin-bottom: 4px;
+    }
+    .swatch {
+      flex: 1;
+      height: 28px;
+      border-radius: 7px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s;
+      position: relative;
+    }
+    .swatch:hover { transform: translateY(-1px); }
+    .swatch.active { border-color: #ffffff; box-shadow: 0 0 0 2px rgba(243,198,143,0.45); }
+    .control { margin-bottom: 8px; }
+    .control:last-child { margin-bottom: 0; }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+      color: #cfd5df;
+    }
+    .control-label span.val {
+      font-family: monospace;
+      color: #f3c68f;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #d99b56;
+      cursor: pointer;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+      cursor: pointer;
+      color: #d7dce5;
+    }
+    .checkbox-row input {
+      width: 15px;
+      height: 15px;
+      accent-color: #d99b56;
+      cursor: pointer;
+    }
+    .export-btn {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #d99b56, #b57335);
+      color: #14161a;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: filter 0.15s, transform 0.1s;
+    }
+    .export-btn:hover { filter: brightness(1.08); }
+    .export-btn:active { transform: scale(0.99); }
+    .export-btn:disabled { opacity: 0.6; cursor: wait; }
+    #export-status {
+      text-align: center;
+      font-size: 11px;
+      color: #9ba4b2;
+      margin-top: 6px;
+      min-height: 15px;
+    }
+    #hint {
+      position: fixed;
+      bottom: 14px;
+      right: 16px;
+      background: rgba(20, 22, 27, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      color: #9ba4b2;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="glcanvas"></canvas>
+  <div id="panel">
+    <div class="header">
+      <h1>Obłe Meble • SDF Studio</h1>
+      <span class="badge" id="fps">60 FPS</span>
+    </div>
+    <div class="dims-bar">
+      <span>Szer: <strong id="dim-w">160</strong> cm</span>
+      <span>Wys: <strong id="dim-h">84</strong> cm</span>
+      <span>Gł: <strong id="dim-d">45</strong> cm</span>
+    </div>
+    <div class="section">
+      <div class="section-title">Gotowe inspiracje (Presety)</div>
+      <div class="btn-grid">
+        <button class="choice" onclick="applyPreset('capsule')">Kapsuła Ryflowana</button>
+        <button class="choice" onclick="applyPreset('organic')">Organiczna Rzeźba</button>
+        <button class="choice" onclick="applyPreset('floating')">Wisząca RTV</button>
+        <button class="choice" onclick="applyPreset('plinth')">Komoda na Cokole</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">1. Gabaryty i Obłość Korpusu</div>
+      <div class="control">
+        <div class="control-label"><span>Szerokość</span><span class="val" id="v-width">160 cm</span></div>
+        <input type="range" id="width" min="70" max="230" step="2" value="160" />
+      </div>
+      <div class="control">
+        <div class="control-label"><span>Wysokość korpusu</span><span class="val" id="v-height">62 cm</span></div>
+        <input type="range" id="height" min="30" max="105" step="1" value="62" />
+      </div>
+      <div class="control">
+        <div class="control-label"><span>Głębokość</span><span class="val" id="v-depth">45 cm</span></div>
+        <input type="range" id="depth" min="32" max="62" step="1" value="45" />
+      </div>
+      <div class="control">
+        <div class="control-label"><span>Promień naroża (Obłość)</span><span class="val" id="v-cornerR">21 cm</span></div>
+        <input type="range" id="cornerR" min="2" max="31" step="0.5" value="21" />
+      </div>
+      <div class="control">
+        <div class="control-label"><span>Zaokrąglenie krawędzi góra/dół</span><span class="val" id="v-edgeR">2.5 cm</span></div>
+        <input type="range" id="edgeR" min="0.5" max="10" step="0.2" value="2.5" />
+      </div>
+      <div class="control">
+        <div class="control-label"><span>Profil boczny (Wypukłość)</span><span class="val" id="v-bulge">0.00</span></div>
+        <input type="range" id="bulge" min="-0.45" max="0.65" step="0.02" value="0.0" />
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">2. Podstawa i Płynne Przejście (Smooth Min)</div>
+      <div class="btn-row">
+        <button class="choice" id="leg-0" onclick="setLegType(0)">4 Nogi</button>
+        <button class="choice active" id="leg-1" onclick="setLegType(1)">2 Filary</button>
+        <button class="choice" id="leg-2" onclick="setLegType(2)">Cokół</button>
+        <button class="choice" id="leg-3" onclick="setLegType(3)">Wisząca</button>
+      </div>
+      <div class="control">
+        <div class="control-label"><span>Wysokość podstawy</span><span class="val" id="v-legH">22 cm</span></div>
+        <input type="range" id="legH" min="6" max="38" step="1" value="22" />
+      </div>
+      <div class="control">
+        <div class="control-label"><span>Wtopienie w korpus (Fillet)</span><span class="val" id="v-legBlend">4.5 cm</span></div>
+        <input type="range" id="legBlend" min="0" max="14" step="0.2" value="4.5" />
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">3. Fronty, Ryflowanie i Uchwyty</div>
+      <div class="control">
+        <div class="control-label"><span>Kolumny (Drzwi / Moduły)</span><span class="val" id="v-cols">3</span></div>
+        <input type="range" id="cols" min="1" max="4" step="1" value="3" />
+      </div>
+      <div class="control">
+        <div class="control-label"><span>Rzędy (Szuflady)</span><span class="val" id="v-rows">1</span></div>
+        <input type="range" id="rows" min="1" max="4" step="1" value="1" />
+      </div>
+      <div class="control">
+        <div class="control-label"><span>Głębokość ryflowania (Lamele)</span><span class="val" id="v-fluteD">4.5 mm</span></div>
+        <input type="range" id="fluteD" min="0" max="9" step="0.2" value="4.5" />
+      </div>
+      <div class="control">
+        <div class="control-label"><span>Gęstość ryfli (Podziałka)</span><span class="val" id="v-fluteF">140</span></div>
+        <input type="range" id="fluteF" min="50" max="240" step="5" value="140" />
+      </div>
+      <label class="checkbox-row">
+        <span>Frezowane uchwyty krawędziowe</span>
+        <input type="checkbox" id="handles" checked />
+      </label>
+    </div>
+    <div class="section">
+      <div class="section-title">4. Materiał i Inspekcja Konstrukcji</div>
+      <div class="swatch-row">
+        <div class="swatch active" id="mat-0" title="Dąb naturalny" style="background: linear-gradient(135deg, #c29c6a, #8c663b);" onclick="setMat(0)"></div>
+        <div class="swatch" id="mat-1" title="Orzech amerykański" style="background: linear-gradient(135deg, #634025, #331e11);" onclick="setMat(1)"></div>
+        <div class="swatch" id="mat-2" title="Kaszmir mat" style="background: #cfc6ba;" onclick="setMat(2)"></div>
+        <div class="swatch" id="mat-3" title="Szałwia mat" style="background: #768877;" onclick="setMat(3)"></div>
+        <div class="swatch" id="mat-4" title="Trawertyn / Mikrocement" style="background: linear-gradient(135deg, #ddd6c8, #b5ac9c);" onclick="setMat(4)"></div>
+      </div>
+      <div style="height: 8px;"></div>
+      <label class="checkbox-row">
+        <span>Wydrąż korpus (Skorupa)</span>
+        <input type="checkbox" id="hollow" checked />
+      </label>
+      <label class="checkbox-row">
+        <span>Otwórz front (Pokaż wnękę)</span>
+        <input type="checkbox" id="openFront" />
+      </label>
+      <div class="control">
+        <div class="control-label"><span>Grubość ścianki</span><span class="val" id="v-wall">22 mm</span></div>
+        <input type="range" id="wall" min="14" max="55" step="1" value="22" />
+      </div>
+      <div class="control">
+        <div class="control-label"><span>Przekrój techniczny (Oś Z)</span><span class="val" id="v-slice">Wył.</span></div>
+        <input type="range" id="slice" min="-0.35" max="0.45" step="0.005" value="0.45" />
+      </div>
+    </div>
+    <div class="section">
+      <button class="export-btn" id="btn-export" onclick="exportSTL()">Pobierz model 3D (.STL w mm)</button>
+      <div id="export-status">Gotowy do eksportu (Blender / Fusion / Druk 3D)</div>
+    </div>
+  </div>
+  <div id="hint">Obrót: LPM • Zoom: Kółko • Przesuwanie: PPM / Shift+LPM</div>
+  <script>
+    const canvas = document.getElementById('glcanvas');
+    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+    if (!gl) alert('Twoja przeglądarka nie obsługuje WebGL.');
+    const vsSource = `
+      attribute vec2 aPos;
+      void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
+    `;
+    const fsSource = `
+      precision highp float;
+      uniform vec2  uRes;
+      uniform float uYaw, uPitch, uDist, uTargetY;
+      uniform float uHx, uHy, uHz, uCornerR, uEdgeR, uBulge;
+      uniform float uLegType, uLegH, uLegBlend;
+      uniform float uCols, uRows, uFluteD, uFluteF, uHandles;
+      uniform float uHollow, uOpenFront, uWall, uSlice, uMat;
+      float smin(float a, float b, float k) {
+        if (k <= 0.0001) return min(a, b);
+        float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+        return mix(b, a, h) - k * h * (1.0 - h);
+      }
+      float smax(float a, float b, float k) {
+        return -smin(-a, -b, k);
+      }
+      float sdBox(vec3 p, vec3 b) {
+        vec3 q = abs(p) - b;
+        return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
+      }
+      float sdCarcassRaw(vec3 q, out float lx, out float lz, out float rC, out float rE) {
+        float ny = clamp(q.y / max(uHy, 0.05), -1.0, 1.0);
+        float profile = 1.0 - ny * ny;
+        lx = uHx + uBulge * 0.09 * profile;
+        lz = uHz + uBulge * 0.06 * profile;
+        rE = min(uEdgeR, min(uHy - 0.005, min(lx, lz) - 0.005));
+        rC = clamp(uCornerR, rE, min(lx, lz) - 0.002);
+        vec2 qxz = abs(q.xz) - vec2(lx - rC, lz - rC);
+        float d2D = length(max(qxz, 0.0)) + min(max(qxz.x, qxz.y), 0.0) - rC;
+        vec2 w = vec2(d2D + rE, abs(q.y) - (uHy - rE));
+        return min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - rE;
+      }
+      float mapFurniture(vec3 p) {
+        float baseH = (uLegType > 2.5) ? 0.24 : uLegH;
+        float cy = baseH + uHy;
+        vec3 q = p - vec3(0.0, cy, 0.0);
+        float lx, lz, rC, rE;
+        float dBody = sdCarcassRaw(q, lx, lz, rC, rE);
+        float dCarcass = dBody;
+        if (uHollow > 0.5) {
+          dCarcass = max(dCarcass, -(dBody + uWall));
+        }
+        if (uOpenFront > 0.5) {
+          float openW = max(0.06, uHx - max(rC * 0.92, uWall + 0.005));
+          float openH = max(0.05, uHy - uWall);
+          vec3 cavCenter = vec3(0.0, 0.0, uWall * 0.5 + 0.04);
+          vec3 cavHalf = vec3(openW, openH, uHz - uWall * 0.5 + 0.05);
+          float dCav = sdBox(q - cavCenter, cavHalf) - 0.012;
+          dCarcass = smax(dCarcass, -dCav, 0.006);
+        }
+        if (uOpenFront < 0.5) {
+          float extMask = smoothstep(-uWall * 0.5, -0.001, dBody);
+          float yMask = smoothstep(uHy - rE, uHy - rE - 0.018, abs(q.y));
+          if (uFluteD > 0.0002) {
+            float flatX = max(0.0, lx - rC);
+            float s;
+            if (abs(q.x) <= flatX) {
+              s = q.x;
+            } else {
+              float dx = abs(q.x) - flatX;
+              float dz = max(q.z - (lz - rC), 0.0001);
+              float ang = atan(dx, dz);
+              s = sign(q.x) * (flatX + ang * rC);
+            }
+            float wrapMask = smoothstep(-0.02, 0.05, q.z - (lz - rC - 0.02));
+            float wave = 0.5 - 0.5 * cos(s * uFluteF);
+            dCarcass += wave * uFluteD * wrapMask * yMask * extMask;
+          }
+          float panelH = max(0.10, (uHy - rE - 0.012) * 2.0);
+          float panelW = max(0.14, (uHx - max(rC * 0.78, 0.03)) * 2.0);
+          float inFront = smoothstep(0.0, 0.03, q.z) *
+                          smoothstep(panelW * 0.5 + 0.01, panelW * 0.5 - 0.005, abs(q.x)) *
+                          smoothstep(panelH * 0.5 + 0.01, panelH * 0.5 - 0.005, abs(q.y)) *
+                          extMask;
+          float groove = 0.0;
+          if (uRows > 1.5) {
+            float ry = (q.y / panelH + 0.5) * uRows;
+            float nr = clamp(floor(ry + 0.5), 1.0, uRows - 1.0);
+            float dy = abs(ry - nr) * (panelH / uRows);
+            groove = max(groove, 1.0 - smoothstep(0.0012, 0.004, dy));
+          }
+          if (uCols > 1.5) {
+            float rx = (q.x / panelW + 0.5) * uCols;
+            float nc = clamp(floor(rx + 0.5), 1.0, uCols - 1.0);
+            float dx = abs(rx - nc) * (panelW / uCols);
+            groove = max(groove, 1.0 - smoothstep(0.0012, 0.004, dx));
+          }
+          dCarcass += groove * 0.0085 * inFront;
+          if (uHandles > 0.5) {
+            float colIdx = clamp(floor((q.x / panelW + 0.5) * uCols), 0.0, uCols - 1.0);
+            float rowIdx = clamp(floor((q.y / panelH + 0.5) * uRows), 0.0, uRows - 1.0);
+            float cellW = panelW / uCols;
+            float cellH = panelH / uRows;
+            float cx = ((colIdx + 0.5) / uCols - 0.5) * panelW;
+            float cyH = ((rowIdx + 0.5) / uRows - 0.5) * panelH + cellH * 0.30;
+            float hHalfW = min(cellW * 0.19, 0.068);
+            vec2 hp = vec2(q.x - cx, q.y - cyH);
+            float dPill = length(vec2(max(abs(hp.x) - hHalfW, 0.0), hp.y)) - 0.010;
+            float scoop = 1.0 - smoothstep(-0.002, 0.011, dPill);
+            dCarcass += scoop * 0.016 * inFront;
+          }
+        }
+        float dFinal = dCarcass;
+        if (uLegType < 2.5) {
+          float dBase = 10.0;
+          float hLeg = uLegH + 0.035;
+          if (uLegType < 0.5) {
+            float legX = max(0.07, uHx - max(rC * 0.88, 0.13));
+            float legZ = max(0.05, uHz - 0.105);
+            vec3 lp = vec3(abs(p.x) - legX, p.y, abs(p.z) - legZ);
+            float tY = clamp(p.y / max(uLegH, 0.02), 0.0, 1.0);
+            float rad = mix(0.020, 0.038, tY);
+            vec2 d2 = vec2(length(lp.xz) - rad, abs(p.y - hLeg * 0.5) - hLeg * 0.5);
+            dBase = min(max(d2.x, d2.y), 0.0) + length(max(d2, 0.0)) - 0.004;
+          } else if (uLegType < 1.5) {
+            float pilX = max(0.09, uHx - max(rC * 0.92, 0.21));
+            float pilW = 0.052;
+            float pilD = max(0.06, uHz - 0.085);
+            vec3 lp = vec3(abs(p.x) - pilX, p.y - hLeg * 0.5, p.z);
+            vec2 qxz = abs(lp.xz) - vec2(0.0, max(0.0, pilD - pilW));
+            float d2D = length(max(qxz, 0.0)) + min(max(qxz.x, qxz.y), 0.0) - pilW;
+            vec2 w = vec2(d2D + 0.008, abs(lp.y) - (hLeg * 0.5 - 0.008));
+            dBase = min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - 0.008;
+          } else {
+            float inset = 0.052;
+            float pHx = max(0.08, uHx - inset);
+            float pHz = max(0.06, uHz - inset);
+            float pRC = clamp(uCornerR - inset * 0.7, 0.015, min(pHx, pHz) - 0.002);
+            vec2 qxz = abs(p.xz) - vec2(pHx - pRC, pHz - pRC);
+            float d2D = length(max(qxz, 0.0)) + min(max(qxz.x, qxz.y), 0.0) - pRC;
+            vec2 w = vec2(d2D + 0.006, abs(p.y - hLeg * 0.5) - (hLeg * 0.5 - 0.006));
+            dBase = min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - 0.006;
+          }
+          dFinal = smin(dCarcass, dBase, uLegBlend);
+          dFinal = max(dFinal, -p.y);
+        }
+        return dFinal;
+      }
+      vec2 map(vec3 p) {
+        float dModel = mapFurniture(p);
+        float mat = 1.0;
+        if (uSlice < 0.44) {
+          float dSlice = p.z - uSlice;
+          if (dSlice > dModel) {
+            dModel = dSlice;
+            mat = 2.0;
+          }
+        }
+        vec2 res = vec2(dModel, mat);
+        float dFloor = p.y;
+        if (dFloor < res.x) {
+          res = vec2(dFloor, 3.0);
+        }
+        return res;
+      }
+      vec3 calcNormal(vec3 p) {
+        vec2 e = vec2(0.0008, -0.0008);
+        return normalize(
+          e.xyy * map(p + e.xyy).x +
+          e.yyx * map(p + e.yyx).x +
+          e.yxy * map(p + e.yxy).x +
+          e.xxx * map(p + e.xxx).x
+        );
+      }
+      float calcAO(vec3 pos, vec3 nor) {
+        float occ = 0.0, sca = 1.0;
+        for (int i = 0; i < 5; i++) {
+          float h = 0.015 + 0.09 * float(i) / 4.0;
+          float d = map(pos + h * nor).x;
+          occ += (h - d) * sca;
+          sca *= 0.72;
+        }
+        return clamp(1.0 - 2.6 * occ, 0.0, 1.0);
+      }
+      float calcSoftShadow(vec3 ro, vec3 rd, float mint, float maxt, float k) {
+        float res = 1.0, t = mint;
+        for (int i = 0; i < 44; i++) {
+          float h = map(ro + rd * t).x;
+          if (h < 0.0008) return 0.0;
+          res = min(res, k * h / t);
+          t += clamp(h * 0.8, 0.008, 0.16);
+          if (t > maxt) break;
+        }
+        return clamp(res, 0.0, 1.0);
+      }
+      float hash31(vec3 p) {
+        p = fract(p * 0.1031);
+        p += dot(p, p.yzx + 33.33);
+        return fract((p.x + p.y) * p.z);
+      }
+      float noise3(vec3 x) {
+        vec3 i = floor(x), f = fract(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(mix(hash31(i+vec3(0,0,0)), hash31(i+vec3(1,0,0)), f.x),
+              mix(hash31(i+vec3(0,1,0)), hash31(i+vec3(1,1,0)), f.x), f.y),
+          mix(mix(hash31(i+vec3(0,0,1)), hash31(i+vec3(1,0,1)), f.x),
+              mix(hash31(i+vec3(0,1,1)), hash31(i+vec3(1,1,1)), f.x), f.y), f.z
+        );
+      }
+      float woodGrain(vec3 p) {
+        vec3 q = p * vec3(2.4, 18.0, 18.0);
+        float n = noise3(q * 0.55) * 2.4 + noise3(q * 1.6) * 0.65;
+        float ring = sin(q.y * 0.8 + q.z * 0.5 + n * 4.2);
+        float fine = noise3(p * vec3(5.0, 95.0, 95.0));
+        return clamp(0.5 + 0.34 * ring + 0.16 * fine, 0.0, 1.0);
+      }
+      void main() {
+        vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+        vec3 ta = vec3(0.0, uTargetY, 0.0);
+        vec3 ro = ta + vec3(
+          uDist * cos(uPitch) * sin(uYaw),
+          uDist * sin(uPitch),
+          uDist * cos(uPitch) * cos(uYaw)
+        );
+        ro.y = max(ro.y, 0.08);
+        vec3 ww = normalize(ta - ro);
+        vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+        vec3 vv = cross(uu, ww);
+        vec3 rd = normalize(uv.x * uu + uv.y * vv + 2.0 * ww);
+        vec3 bgCol = mix(vec3(0.11, 0.12, 0.14), vec3(0.19, 0.21, 0.24), clamp(0.65 - uv.y * 0.6, 0.0, 1.0));
+        vec3 col = bgCol;
+        float t = 0.0, mat = -1.0;
+        for (int i = 0; i < 140; i++) {
+          vec3 p = ro + rd * t;
+          vec2 h = map(p);
+          if (h.x < 0.0008) {
+            mat = h.y;
+            break;
+          }
+          t += h.x * 0.72;
+          if (t > 14.0) break;
+        }
+        if (mat > 0.0) {
+          vec3 pos = ro + rd * t;
+          vec3 nor = calcNormal(pos);
+          vec3 keyDir  = normalize(vec3(0.55, 0.82, 0.65));
+          vec3 fillDir = normalize(vec3(-0.75, 0.35, 0.45));
+          vec3 rimDir  = normalize(vec3(-0.2, 0.5, -0.85));
+          float ao   = calcAO(pos, nor);
+          float sh   = calcSoftShadow(pos + nor * 0.004, keyDir, 0.015, 4.5, 9.0);
+          float diff = max(dot(nor, keyDir), 0.0);
+          float fill = max(dot(nor, fillDir), 0.0);
+          float rim  = max(dot(nor, rimDir), 0.0);
+          float fres = pow(clamp(1.0 + dot(nor, rd), 0.0, 1.0), 3.5);
+          vec3 halfV = normalize(keyDir - rd);
+          if (mat < 1.5) {
+            vec3 albedo;
+            float specPow = 28.0, specInt = 0.18;
+            if (uMat < 0.5) {
+              float g = woodGrain(pos);
+              albedo = mix(vec3(0.46, 0.32, 0.18), vec3(0.73, 0.57, 0.37), g);
+              specPow = 32.0; specInt = 0.20;
+            } else if (uMat < 1.5) {
+              float g = woodGrain(pos * 1.15);
+              albedo = mix(vec3(0.14, 0.08, 0.045), vec3(0.32, 0.19, 0.11), g);
+              specPow = 42.0; specInt = 0.26;
+            } else if (uMat < 2.5) {
+              albedo = vec3(0.76, 0.72, 0.66);
+              specPow = 18.0; specInt = 0.10;
+            } else if (uMat < 3.5) {
+              albedo = vec3(0.37, 0.44, 0.38);
+              specPow = 18.0; specInt = 0.10;
+            } else {
+              float n1 = noise3(pos * vec3(5.0, 26.0, 5.0));
+              float n2 = noise3(pos * 35.0);
+              albedo = mix(vec3(0.67, 0.63, 0.56), vec3(0.84, 0.81, 0.75), clamp(n1 * 0.7 + n2 * 0.3, 0.0, 1.0));
+              specPow = 14.0; specInt = 0.08;
+            }
+            float spec = pow(max(dot(nor, halfV), 0.0), specPow);
+            vec3 light = vec3(0.24, 0.25, 0.28) * ao
+                       + vec3(1.05, 0.98, 0.90) * diff * sh * 0.82
+                       + vec3(0.55, 0.65, 0.80) * fill * ao * 0.28
+                       + vec3(0.80, 0.82, 0.86) * rim * ao * 0.18;
+            col = albedo * light + vec3(1.0, 0.96, 0.90) * spec * specInt * sh + vec3(0.7) * fres * 0.08 * ao;
+          } else if (mat < 2.5) {
+            vec3 cutCol = vec3(0.95, 0.48, 0.18);
+            float hatch = 0.9 + 0.1 * sin((pos.x + pos.y) * 180.0);
+            col = cutCol * hatch * (0.45 + 0.55 * diff) * (0.65 + 0.35 * ao);
+          } else {
+            vec2 g = abs(fract(pos.xz * 5.0 - 0.5) - 0.5) / 0.025;
+            float gridLine = 1.0 - min(min(g.x, g.y), 1.0);
+            vec3 floorCol = vec3(0.22, 0.23, 0.26) + vec3(0.035) * gridLine;
+            floorCol *= (0.35 + 0.65 * sh) * (0.35 + 0.65 * ao);
+            float fog = 1.0 - exp(-0.085 * dot(pos.xz, pos.xz));
+            col = mix(floorCol, bgCol, fog);
+          }
+        }
+        col = pow(clamp(col, 0.0, 1.0), vec3(0.4545));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+    function compile(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      return s;
+    }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSource));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSource));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+    const aPos = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+    const uNames = ['uRes','uYaw','uPitch','uDist','uTargetY','uHx','uHy','uHz',
+      'uCornerR','uEdgeR','uBulge','uLegType','uLegH','uLegBlend','uCols','uRows',
+      'uFluteD','uFluteF','uHandles','uHollow','uOpenFront','uWall','uSlice','uMat'];
+    const loc = {};
+    uNames.forEach(n => loc[n] = gl.getUniformLocation(prog, n));
+    const st = {
+      yaw: 0.44, pitch: 0.24, dist: 2.55,
+      width: 160, height: 62, depth: 45,
+      cornerR: 21, edgeR: 2.5, bulge: 0.0,
+      legType: 1, legH: 22, legBlend: 4.5,
+      cols: 3, rows: 1, fluteD: 4.5, fluteF: 140, handles: true,
+      hollow: true, openFront: false, wall: 22, slice: 0.45, mat: 0
+    };
+    function updateReadouts() {
+      const totalH = st.legType === 3 ? st.height : (st.height + st.legH);
+      document.getElementById('dim-w').textContent = Math.round(st.width);
+      document.getElementById('dim-h').textContent = Math.round(totalH);
+      document.getElementById('dim-d').textContent = Math.round(st.depth);
+      const fmt = {
+        'v-width': st.width + ' cm',
+        'v-height': st.height + ' cm',
+        'v-depth': st.depth + ' cm',
+        'v-cornerR': st.cornerR.toFixed(1) + ' cm',
+        'v-edgeR': st.edgeR.toFixed(1) + ' cm',
+        'v-bulge': st.bulge.toFixed(2),
+        'v-legH': st.legH + ' cm',
+        'v-legBlend': st.legBlend.toFixed(1) + ' cm',
+        'v-cols': st.cols,
+        'v-rows': st.rows,
+        'v-fluteD': st.fluteD.toFixed(1) + ' mm',
+        'v-fluteF': st.fluteF,
+        'v-wall': st.wall + ' mm',
+        'v-slice': st.slice >= 0.44 ? 'Wył.' : (st.slice * 100).toFixed(0) + ' cm'
+      };
+      for (const [id, txt] of Object.entries(fmt)) {
+        document.getElementById(id).textContent = txt;
+      }
+    }
+    function syncInputsFromState() {
+      ['width','height','depth','cornerR','edgeR','bulge','legH','legBlend',
+       'cols','rows','fluteD','fluteF','wall','slice'].forEach(k => {
+        document.getElementById(k).value = st[k];
+      });
+      document.getElementById('handles').checked = st.handles;
+      document.getElementById('hollow').checked = st.hollow;
+      document.getElementById('openFront').checked = st.openFront;
+      [0,1,2,3].forEach(i => document.getElementById('leg-' + i).classList.toggle('active', i === st.legType));
+      [0,1,2,3,4].forEach(i => document.getElementById('mat-' + i).classList.toggle('active', i === st.mat));
+      updateReadouts();
+    }
+    ['width','height','depth','cornerR','edgeR','bulge','legH','legBlend',
+     'cols','rows','fluteD','fluteF','wall','slice'].forEach(k => {
+      document.getElementById(k).addEventListener('input', e => {
+        st[k] = parseFloat(e.target.value);
+        updateReadouts();
+      });
+    });
+    ['handles','hollow','openFront'].forEach(k => {
+      document.getElementById(k).addEventListener('change', e => st[k] = e.target.checked);
+    });
+    window.setLegType = t => { st.legType = t; syncInputsFromState(); };
+    window.setMat = m => { st.mat = m; syncInputsFromState(); };
+    window.applyPreset = name => {
+      const presets = {
+        capsule:  { width:164, height:60, depth:45, cornerR:22, edgeR:2.2, bulge:0.0,  legType:1, legH:22, legBlend:4.8, cols:3, rows:1, fluteD:4.6, fluteF:145, handles:true,  mat:0, openFront:false, slice:0.45 },
+        organic:  { width:146, height:58, depth:48, cornerR:20, edgeR:6.5, bulge:0.45, legType:0, legH:24, legBlend:9.5, cols:2, rows:2, fluteD:0.0, fluteF:120, handles:true,  mat:2, openFront:false, slice:0.45 },
+        floating: { width:196, height:38, depth:42, cornerR:12, edgeR:2.0, bulge:-0.1, legType:3, legH:20, legBlend:0.0, cols:3, rows:1, fluteD:3.0, fluteF:170, handles:true,  mat:1, openFront:false, slice:0.45 },
+        plinth:   { width:108, height:86, depth:46, cornerR:14, edgeR:2.8, bulge:0.08, legType:2, legH:10, legBlend:1.5, cols:1, rows:4, fluteD:0.0, fluteF:120, handles:true,  mat:3, openFront:false, slice:0.45 }
+      };
+      Object.assign(st, presets[name]);
+      syncInputsFromState();
+    };
+    let drag = false, lx = 0, ly = 0;
+    canvas.addEventListener('mousedown', e => { drag = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener('mouseup', () => drag = false);
+    window.addEventListener('mousemove', e => {
+      if (!drag) return;
+      st.yaw -= (e.clientX - lx) * 0.0075;
+      st.pitch = Math.max(0.02, Math.min(1.25, st.pitch + (e.clientY - ly) * 0.0075));
+      lx = e.clientX; ly = e.clientY;
+    });
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      st.dist = Math.max(1.2, Math.min(5.2, st.dist + e.deltaY * 0.0022));
+    }, { passive: false });
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) { drag = true; lx = e.touches[0].clientX; ly = e.touches[0].clientY; }
+    });
+    window.addEventListener('touchend', () => drag = false);
+    window.addEventListener('touchmove', e => {
+      if (!drag || e.touches.length !== 1) return;
+      st.yaw -= (e.touches[0].clientX - lx) * 0.008;
+      st.pitch = Math.max(0.02, Math.min(1.25, st.pitch + (e.touches[0].clientY - ly) * 0.008));
+      lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+    });
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    syncInputsFromState();
+    let frames = 0, fpsT = performance.now();
+    const fpsEl = document.getElementById('fps');
+    function render(now) {
+      const hx = st.width * 0.005, hy = st.height * 0.005, hz = st.depth * 0.005;
+      const baseH = st.legType === 3 ? 0.24 : st.legH * 0.01;
+      const targetY = (baseH + hy) * 0.95;
+      gl.uniform2f(loc.uRes, canvas.width, canvas.height);
+      gl.uniform1f(loc.uYaw, st.yaw);
+      gl.uniform1f(loc.uPitch, st.pitch);
+      gl.uniform1f(loc.uDist, st.dist);
+      gl.uniform1f(loc.uTargetY, targetY);
+      gl.uniform1f(loc.uHx, hx);
+      gl.uniform1f(loc.uHy, hy);
+      gl.uniform1f(loc.uHz, hz);
+      gl.uniform1f(loc.uCornerR, st.cornerR * 0.01);
+      gl.uniform1f(loc.uEdgeR, st.edgeR * 0.01);
+      gl.uniform1f(loc.uBulge, st.bulge);
+      gl.uniform1f(loc.uLegType, st.legType);
+      gl.uniform1f(loc.uLegH, st.legH * 0.01);
+      gl.uniform1f(loc.uLegBlend, st.legBlend * 0.01);
+      gl.uniform1f(loc.uCols, st.cols);
+      gl.uniform1f(loc.uRows, st.rows);
+      gl.uniform1f(loc.uFluteD, st.fluteD * 0.001);
+      gl.uniform1f(loc.uFluteF, st.fluteF);
+      gl.uniform1f(loc.uHandles, st.handles ? 1.0 : 0.0);
+      gl.uniform1f(loc.uHollow, st.hollow ? 1.0 : 0.0);
+      gl.uniform1f(loc.uOpenFront, st.openFront ? 1.0 : 0.0);
+      gl.uniform1f(loc.uWall, st.wall * 0.001);
+      gl.uniform1f(loc.uSlice, st.slice);
+      gl.uniform1f(loc.uMat, st.mat);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      frames++;
+      if (now - fpsT >= 500) {
+        fpsEl.textContent = Math.round(frames * 1000 / (now - fpsT)) + ' FPS';
+        frames = 0; fpsT = now;
+      }
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+    // EKSPORTER DO .STL
+    function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+    function smoothstep(e0, e1, x) {
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+    function sminJS(a, b, k) {
+      if (k <= 0.0001) return Math.min(a, b);
+      const h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1);
+      return b * (1 - h) + a * h - k * h * (1 - h);
+    }
+    function smaxJS(a, b, k) { return -sminJS(-a, -b, k); }
+    function sdBoxJS(px, py, pz, bx, by, bz) {
+      const qx = Math.abs(px) - bx, qy = Math.abs(py) - by, qz = Math.abs(pz) - bz;
+      const ox = Math.max(qx, 0), oy = Math.max(qy, 0), oz = Math.max(qz, 0);
+      return Math.hypot(ox, oy, oz) + Math.min(Math.max(qx, qy, qz), 0);
+    }
+    function evalFurnitureJS(px, py, pz) {
+      const uHx = st.width * 0.005, uHy = st.height * 0.005, uHz = st.depth * 0.005;
+      const uCornerR = st.cornerR * 0.01, uEdgeR = st.edgeR * 0.01, uBulge = st.bulge;
+      const uLegType = st.legType, uLegH = st.legH * 0.01, uLegBlend = st.legBlend * 0.01;
+      const uCols = st.cols, uRows = st.rows, uFluteD = st.fluteD * 0.001, uFluteF = st.fluteF;
+      const uWall = st.wall * 0.001;
+      const baseH = uLegType === 3 ? 0.24 : uLegH;
+      const qx = px, qy = py - (baseH + uHy), qz = pz;
+      const ny = clamp(qy / Math.max(uHy, 0.05), -1, 1);
+      const profile = 1 - ny * ny;
+      const lx = uHx + uBulge * 0.09 * profile;
+      const lz = uHz + uBulge * 0.06 * profile;
+      const rE = Math.min(uEdgeR, Math.min(uHy - 0.005, Math.min(lx, lz) - 0.005));
+      const rC = clamp(uCornerR, rE, Math.min(lx, lz) - 0.002);
+      const dxz = Math.abs(qx) - (lx - rC), dzz = Math.abs(qz) - (lz - rC);
+      const d2D = Math.hypot(Math.max(dxz, 0), Math.max(dzz, 0)) + Math.min(Math.max(dxz, dzz), 0) - rC;
+      const wx = d2D + rE, wy = Math.abs(qy) - (uHy - rE);
+      const dBody = Math.min(Math.max(wx, wy), 0) + Math.hypot(Math.max(wx, 0), Math.max(wy, 0)) - rE;
+      let dCarcass = dBody;
+      if (st.hollow) dCarcass = Math.max(dCarcass, -(dBody + uWall));
+      if (st.openFront) {
+        const openW = Math.max(0.06, uHx - Math.max(rC * 0.92, uWall + 0.005));
+        const openH = Math.max(0.05, uHy - uWall);
+        const dCav = sdBoxJS(qx, qy, qz - (uWall * 0.5 + 0.04), openW, openH, uHz - uWall * 0.5 + 0.05) - 0.012;
+        dCarcass = smaxJS(dCarcass, -dCav, 0.006);
+      } else {
+        const extMask = smoothstep(-uWall * 0.5, -0.001, dBody);
+        const yMask = smoothstep(uHy - rE, uHy - rE - 0.018, Math.abs(qy));
+        if (uFluteD > 0.0002) {
+          const flatX = Math.max(0, lx - rC);
+          let s;
+          if (Math.abs(qx) <= flatX) s = qx;
+          else {
+            const dx = Math.abs(qx) - flatX;
+            const dz = Math.max(qz - (lz - rC), 0.0001);
+            s = Math.sign(qx) * (flatX + Math.atan2(dx, dz) * rC);
+          }
+          const wrapMask = smoothstep(-0.02, 0.05, qz - (lz - rC - 0.02));
+          dCarcass += (0.5 - 0.5 * Math.cos(s * uFluteF)) * uFluteD * wrapMask * yMask * extMask;
+        }
+        const panelH = Math.max(0.10, (uHy - rE - 0.012) * 2);
+        const panelW = Math.max(0.14, (uHx - Math.max(rC * 0.78, 0.03)) * 2);
+        const inFront = smoothstep(0, 0.03, qz) *
+                        smoothstep(panelW * 0.5 + 0.01, panelW * 0.5 - 0.005, Math.abs(qx)) *
+                        smoothstep(panelH * 0.5 + 0.01, panelH * 0.5 - 0.005, Math.abs(qy)) * extMask;
+        let groove = 0;
+        if (uRows > 1.5) {
+          const ry = (qy / panelH + 0.5) * uRows;
+          const nr = clamp(Math.floor(ry + 0.5), 1, uRows - 1);
+          groove = Math.max(groove, 1 - smoothstep(0.0012, 0.004, Math.abs(ry - nr) * (panelH / uRows)));
+        }
+        if (uCols > 1.5) {
+          const rx = (qx / panelW + 0.5) * uCols;
+          const nc = clamp(Math.floor(rx + 0.5), 1, uCols - 1);
+          groove = Math.max(groove, 1 - smoothstep(0.0012, 0.004, Math.abs(rx - nc) * (panelW / uCols)));
+        }
+        dCarcass += groove * 0.0085 * inFront;
+        if (st.handles) {
+          const colIdx = clamp(Math.floor((qx / panelW + 0.5) * uCols), 0, uCols - 1);
+          const rowIdx = clamp(Math.floor((qy / panelH + 0.5) * uRows), 0, uRows - 1);
+          const cellW = panelW / uCols, cellH = panelH / uRows;
+          const cx = ((colIdx + 0.5) / uCols - 0.5) * panelW;
+          const cyH = ((rowIdx + 0.5) / uRows - 0.5) * panelH + cellH * 0.30;
+          const hHalfW = Math.min(cellW * 0.19, 0.068);
+          const dPill = Math.hypot(Math.max(Math.abs(qx - cx) - hHalfW, 0), qy - cyH) - 0.010;
+          dCarcass += (1 - smoothstep(-0.002, 0.011, dPill)) * 0.016 * inFront;
+        }
+      }
+      let dFinal = dCarcass;
+      if (uLegType < 2.5) {
+        let dBase = 10.0;
+        const hLeg = uLegH + 0.035;
+        if (uLegType === 0) {
+          const legX = Math.max(0.07, uHx - Math.max(rC * 0.88, 0.13));
+          const legZ = Math.max(0.05, uHz - 0.105);
+          const tY = clamp(py / Math.max(uLegH, 0.02), 0, 1);
+          const rad = 0.020 + (0.038 - 0.020) * tY;
+          const d2x = Math.hypot(Math.abs(px) - legX, Math.abs(pz) - legZ) - rad;
+          const d2y = Math.abs(py - hLeg * 0.5) - hLeg * 0.5;
+          dBase = Math.min(Math.max(d2x, d2y), 0) + Math.hypot(Math.max(d2x, 0), Math.max(d2y, 0)) - 0.004;
+        } else if (uLegType === 1) {
+          const pilX = Math.max(0.09, uHx - Math.max(rC * 0.92, 0.21));
+          const pilW = 0.052, pilD = Math.max(0.06, uHz - 0.085);
+          const lpx = Math.abs(px) - pilX, lpy = py - hLeg * 0.5;
+          const qx2 = Math.abs(lpx), qz2 = Math.abs(pz) - Math.max(0, pilD - pilW);
+          const d2D2 = Math.hypot(Math.max(qx2, 0), Math.max(qz2, 0)) + Math.min(Math.max(qx2, qz2), 0) - pilW;
+          const wx2 = d2D2 + 0.008, wy2 = Math.abs(lpy) - (hLeg * 0.5 - 0.008);
+          dBase = Math.min(Math.max(wx2, wy2), 0) + Math.hypot(Math.max(wx2, 0), Math.max(wy2, 0)) - 0.008;
+        } else {
+          const inset = 0.052;
+          const pHx = Math.max(0.08, uHx - inset), pHz = Math.max(0.06, uHz - inset);
+          const pRC = clamp(uCornerR - inset * 0.7, 0.015, Math.min(pHx, pHz) - 0.002);
+          const qx2 = Math.abs(px) - (pHx - pRC), qz2 = Math.abs(pz) - (pHz - pRC);
+          const d2D2 = Math.hypot(Math.max(qx2, 0), Math.max(qz2, 0)) + Math.min(Math.max(qx2, qz2), 0) - pRC;
+          const wx2 = d2D2 + 0.006, wy2 = Math.abs(py - hLeg * 0.5) - (hLeg * 0.5 - 0.006);
+          dBase = Math.min(Math.max(wx2, wy2), 0) + Math.hypot(Math.max(wx2, 0), Math.max(wy2, 0)) - 0.006;
+        }
+        dFinal = Math.max(sminJS(dCarcass, dBase, uLegBlend), -py);
+      }
+      return dFinal;
+    }
+    window.exportSTL = () => {
+      const btn = document.getElementById('btn-export');
+      const status = document.getElementById('export-status');
+      btn.disabled = true;
+      status.textContent = 'Przeliczanie siatki 3D z równań SDF...';
+      setTimeout(() => {
+        const t0 = performance.now();
+        const uHx = st.width * 0.005, uHy = st.height * 0.005, uHz = st.depth * 0.005;
+        const baseH = st.legType === 3 ? 0.24 : st.legH * 0.01;
+        const pad = 0.03;
+        const minX = -(uHx + Math.abs(st.bulge) * 0.1 + pad), maxX = -minX;
+        const minY = (st.legType === 3 ? baseH : 0) - pad, maxY = baseH + uHy * 2 + pad;
+        const minZ = -(uHz + Math.abs(st.bulge) * 0.07 + pad), maxZ = -minZ;
+        const maxSpan = Math.max(maxX - minX, maxY - minY, maxZ - minZ);
+        const step = maxSpan / 110;
+        const nx = Math.ceil((maxX - minX) / step) + 1;
+        const ny = Math.ceil((maxY - minY) / step) + 1;
+        const nz = Math.ceil((maxZ - minZ) / step) + 1;
+        const field = new Float32Array(nx * ny * nz);
+        const idx = (ix, iy, iz) => ix + nx * (iy + ny * iz);
+        for (let iz = 0; iz < nz; iz++) {
+          const z = minZ + iz * step;
+          for (let iy = 0; iy < ny; iy++) {
+            const y = minY + iy * step;
+            const rowOff = nx * (iy + ny * iz);
+            for (let ix = 0; ix < nx; ix++) {
+              field[rowOff + ix] = evalFurnitureJS(minX + ix * step, y, z);
+            }
+          }
+        }
+        const tets = [
+          [0,5,1,6], [0,1,2,6], [0,2,3,6],
+          [0,3,7,6], [0,7,4,6], [0,4,5,6]
+        ];
+        const tris = [];
+        function pushTri(a, b, c, vIn, vOut) {
+          let ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2];
+          let vx = c[0]-a[0], vy = c[1]-a[1], vz = c[2]-a[2];
+          let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+          const ox = vOut[0]-vIn[0], oy = vOut[1]-vIn[1], oz = vOut[2]-vIn[2];
+          if (nx*ox + ny*oy + nz*oz < 0) {
+            const tmp = b; b = c; c = tmp;
+            nx = -nx; ny = -ny; nz = -nz;
+          }
+          const len = Math.hypot(nx, ny, nz) || 1;
+          tris.push(nx/len, ny/len, nz/len, a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        }
+        const vals = new Float32Array(8);
+        const pts = new Array(8);
+        for (let iz = 0; iz < nz - 1; iz++) {
+          const z0 = minZ + iz * step, z1 = z0 + step;
+          for (let iy = 0; iy < ny - 1; iy++) {
+            const y0 = minY + iy * step, y1 = y0 + step;
+            for (let ix = 0; ix < nx - 1; ix++) {
+              vals[0] = field[idx(ix,   iy,   iz)];
+              vals[1] = field[idx(ix+1, iy,   iz)];
+              vals[2] = field[idx(ix+1, iy+1, iz)];
+              vals[3] = field[idx(ix,   iy+1, iz)];
+              vals[4] = field[idx(ix,   iy,   iz+1)];
+              vals[5] = field[idx(ix+1, iy,   iz+1)];
+              vals[6] = field[idx(ix+1, iy+1, iz+1)];
+              vals[7] = field[idx(ix,   iy+1, iz+1)];
+              let hasNeg = false, hasPos = false;
+              for (let k = 0; k < 8; k++) {
+                if (vals[k] < 0) hasNeg = true; else hasPos = true;
+              }
+              if (!hasNeg || !hasPos) continue;
+              const x0 = minX + ix * step, x1 = x0 + step;
+              pts[0]=[x0,y0,z0]; pts[1]=[x1,y0,z0]; pts[2]=[x1,y1,z0]; pts[3]=[x0,y1,z0];
+              pts[4]=[x0,y0,z1]; pts[5]=[x1,y0,z1]; pts[6]=[x1,y1,z1]; pts[7]=[x0,y1,z1];
+              for (let t = 0; t < 6; t++) {
+                const tet = tets[t];
+                const ins = [], outs = [];
+                for (let k = 0; k < 4; k++) {
+                  const id = tet[k];
+                  if (vals[id] < 0) ins.push(id); else outs.push(id);
+                }
+                if (ins.length === 0 || ins.length === 4) continue;
+                const interp = (a, b) => {
+                  const f = vals[a] / (vals[a] - vals[b]);
+                  const pa = pts[a], pb = pts[b];
+                  return [pa[0] + f*(pb[0]-pa[0]), pa[1] + f*(pb[1]-pa[1]), pa[2] + f*(pb[2]-pa[2])];
+                };
+                if (ins.length === 1) {
+                  pushTri(interp(ins[0], outs[0]), interp(ins[0], outs[1]), interp(ins[0], outs[2]), pts[ins[0]], pts[outs[0]]);
+                } else if (ins.length === 3) {
+                  pushTri(interp(ins[0], outs[0]), interp(ins[1], outs[0]), interp(ins[2], outs[0]), pts[ins[0]], pts[outs[0]]);
+                } else {
+                  const p00 = interp(ins[0], outs[0]), p01 = interp(ins[0], outs[1]);
+                  const p11 = interp(ins[1], outs[1]), p10 = interp(ins[1], outs[0]);
+                  pushTri(p00, p01, p11, pts[ins[0]], pts[outs[0]]);
+                  pushTri(p00, p11, p10, pts[ins[0]], pts[outs[0]]);
+                }
+              }
+            }
+          }
+        }
+        const numTris = tris.length / 12;
+        const buffer = new ArrayBuffer(84 + numTris * 50);
+        const view = new DataView(buffer);
+        view.setUint32(80, numTris, true);
+        let off = 84;
+        for (let i = 0; i < tris.length; i += 12) {
+          view.setFloat32(off,      tris[i],     true);
+          view.setFloat32(off + 4, -tris[i + 2], true);
+          view.setFloat32(off + 8,  tris[i + 1], true);
+          for (let v = 0; v < 3; v++) {
+            const vi = i + 3 + v * 3;
+            const vo = off + 12 + v * 12;
+            view.setFloat32(vo,      tris[vi] * 1000,     true);
+            view.setFloat32(vo + 4, -tris[vi + 2] * 1000, true);
+            view.setFloat32(vo + 8,  tris[vi + 1] * 1000, true);
+          }
+          view.setUint16(off + 48, 0, true);
+          off += 50;
+        }
+        const blob = new Blob([buffer], { type: 'application/octet-stream' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `komoda_${Math.round(st.width)}x${Math.round(st.height)}x${Math.round(st.depth)}cm.stl`;
+        a.click();
+        const dt = Math.round(performance.now() - t0);
+        status.textContent = `Wyeksportowano ${numTris.toLocaleString('pl-PL')} trójkątów (${dt} ms)`;
+        btn.disabled = false;
+      }, 30);
+    };
+  </script>
+</body>
+</html>
