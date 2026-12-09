@@ -304,6 +304,10 @@
         <span>Otwórz front (Pokaż wnękę)</span>
         <input type="checkbox" id="openFront" />
       </label>
+      <label class="checkbox-row">
+        <span>Czysty kształt (bez renderingu)</span>
+        <input type="checkbox" id="wireframe" onchange="toggleWireframe()" />
+      </label>
       <div class="control">
         <div class="control-label"><span>Grubość ścianki</span><span class="val" id="v-wall">22 mm</span></div>
         <input type="range" id="wall" min="14" max="55" step="1" value="22" />
@@ -334,7 +338,7 @@
       uniform float uHx, uHy, uHz, uCornerR, uEdgeR, uBulge;
       uniform float uLegType, uLegH, uLegBlend;
       uniform float uCols, uRows, uFluteD, uFluteF, uHandles;
-      uniform float uHollow, uOpenFront, uWall, uSlice, uMat;
+      uniform float uHollow, uOpenFront, uWall, uSlice, uMat, uWireframe;
       float smin(float a, float b, float k) {
         if (k <= 0.0001) return min(a, b);
         float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
@@ -615,6 +619,17 @@
             col = mix(floorCol, bgCol, fog);
           }
         }
+        // Czysty kształt (wireframe)
+        if (uWireframe > 0.5 && mat < 1.5) {
+          vec3 wireCol = vec3(0.95, 0.95, 0.97);
+          float edge = 1.0 - pow(abs(dot(nor, rd)), 0.4);
+          float grid = 0.0;
+          float gridSize = 0.08;
+          vec3 gp = fract(pos / gridSize);
+          grid = max(grid, smoothstep(0.92, 1.0, max(abs(gp.x), max(abs(gp.y), abs(gp.z)))));
+          grid = max(grid, smoothstep(0.0, 0.08, min(abs(gp.x), min(abs(gp.y), abs(gp.z)))));
+          col = mix(vec3(0.15, 0.16, 0.18), wireCol, max(edge * 0.9, grid * 0.7));
+        }
         col = pow(clamp(col, 0.0, 1.0), vec3(0.4545));
         gl_FragColor = vec4(col, 1.0);
       }
@@ -639,7 +654,7 @@
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
     const uNames = ['uRes','uYaw','uPitch','uDist','uTargetY','uHx','uHy','uHz',
       'uCornerR','uEdgeR','uBulge','uLegType','uLegH','uLegBlend','uCols','uRows',
-      'uFluteD','uFluteF','uHandles','uHollow','uOpenFront','uWall','uSlice','uMat'];
+      'uFluteD','uFluteF','uHandles','uHollow','uOpenFront','uWall','uSlice','uMat','uWireframe'];
     const loc = {};
     uNames.forEach(n => loc[n] = gl.getUniformLocation(prog, n));
     const st = {
@@ -648,7 +663,7 @@
       cornerR: 21, edgeR: 2.5, bulge: 0.0,
       legType: 1, legH: 22, legBlend: 4.5,
       cols: 3, rows: 1, fluteD: 4.5, fluteF: 140, handles: true,
-      hollow: true, openFront: false, wall: 22, slice: 0.45, mat: 0
+      hollow: true, openFront: false, wall: 22, slice: 0.45, mat: 0, wireframe: false
     };
     function updateReadouts() {
       const totalH = st.legType === 3 ? st.height : (st.height + st.legH);
@@ -683,6 +698,7 @@
       document.getElementById('handles').checked = st.handles;
       document.getElementById('hollow').checked = st.hollow;
       document.getElementById('openFront').checked = st.openFront;
+      document.getElementById('wireframe').checked = st.wireframe;
       [0,1,2,3].forEach(i => document.getElementById('leg-' + i).classList.toggle('active', i === st.legType));
       [0,1,2,3,4].forEach(i => document.getElementById('mat-' + i).classList.toggle('active', i === st.mat));
       updateReadouts();
@@ -694,11 +710,12 @@
         updateReadouts();
       });
     });
-    ['handles','hollow','openFront'].forEach(k => {
+    ['handles','hollow','openFront','wireframe'].forEach(k => {
       document.getElementById(k).addEventListener('change', e => st[k] = e.target.checked);
     });
     window.setLegType = t => { st.legType = t; syncInputsFromState(); };
     window.setMat = m => { st.mat = m; syncInputsFromState(); };
+    window.toggleWireframe = () => { st.wireframe = !st.wireframe; syncInputsFromState(); };
     window.applyPreset = name => {
       const presets = {
         capsule:  { width:164, height:60, depth:45, cornerR:22, edgeR:2.2, bulge:0.0,  legType:1, legH:22, legBlend:4.8, cols:3, rows:1, fluteD:4.6, fluteF:145, handles:true,  mat:0, openFront:false, slice:0.45 },
@@ -771,6 +788,7 @@
       gl.uniform1f(loc.uWall, st.wall * 0.001);
       gl.uniform1f(loc.uSlice, st.slice);
       gl.uniform1f(loc.uMat, st.mat);
+      gl.uniform1f(loc.uWireframe, st.wireframe ? 1.0 : 0.0);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       frames++;
       if (now - fpsT >= 500) {
