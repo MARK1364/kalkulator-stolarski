@@ -510,8 +510,11 @@
 <script>
 const NESTING_STORAGE_KEY = 'stolarnia_nesting_parts';
 const BOARD_OFFSET = 36;
-// Wzory: płyty szer = LW - 50, głęb = L - 20; front szer = Zew - 4
-const OFFSETS = { dolnaWidth: 50, gornaWidth: 50, depth: 20, frontGap: 4, rurka: 100 };
+// Wzory wg katalogu Blum Tandem 560H (polka_tackowa.json):
+// płyta dolna: szer = LW - 29, głęb = L - 38
+// płyta górna: szer = LW - 6,  głęb = L + 0
+// front: szer = Zew - 4
+const OFFSETS = { dolnaWidth: 29, gornaWidth: 6, depthDolna: 38, depthGorna: 0, frontGap: 4, rurka: 100 };
 
 const RUNNER_OPTIONS = [270, 300, 350, 400, 450, 500, 550];
 
@@ -782,10 +785,12 @@ function calcRow(ext, runner, height) {
     const intW = ext - BOARD_OFFSET;
     if (intW <= 0) return null;
 
-    // Płyty: szer = LW - 50, głęb = L - 20
+    // Płyta dolna: szer = LW - 29, głęb = L - 38  (wg Blum Tandem 560H)
     const dolnaW = intW - OFFSETS.dolnaWidth;
+    const depthDolna = runner - OFFSETS.depthDolna;
+    // Płyta górna: szer = LW - 6,  głęb = L + 0
     const gornaW = intW - OFFSETS.gornaWidth;
-    const depth = runner - OFFSETS.depth;
+    const depthGorna = runner - OFFSETS.depthGorna;
 
     // Front: szer = Zew - 4 (2mm szczeliny z każdej strony), wys = wybrana wysokość
     const frontW = ext - OFFSETS.frontGap;
@@ -794,8 +799,8 @@ function calcRow(ext, runner, height) {
     // Rurka: szer = LW - 100
     const rurkaW = intW - OFFSETS.rurka;
 
-    const dolna = dolnaW > 0 && depth > 0 ? `${dolnaW} x ${depth}` : '—';
-    const gorna = gornaW > 0 && depth > 0 ? `${gornaW} x ${depth}` : '—';
+    const dolna = dolnaW > 0 && depthDolna > 0 ? `${dolnaW} x ${depthDolna}` : '—';
+    const gorna = gornaW > 0 && depthGorna > 0 ? `${gornaW} x ${depthGorna}` : '—';
     const front = frontW > 0 && frontH > 0 ? `${frontW} x ${frontH}` : '—';
     const rurka = rurkaW > 0 ? String(rurkaW) : '';
 
@@ -805,7 +810,7 @@ function calcRow(ext, runner, height) {
         gorna,
         front,
         rurka,
-        dolnaW, gornaW, depth, frontW, frontH, rurkaW
+        dolnaW, gornaW, depth: depthDolna, depthGorna, frontW, frontH, rurkaW
     };
 }
 
@@ -831,8 +836,8 @@ function getRowParts(tr) {
     if (r.dolnaW > 0 && r.depth > 0) {
         items.push({ type: 'Płyta dolna', name: `${baseName} — płyta dolna`, w: r.dolnaW, h: r.depth, cabinetQty });
     }
-    if (r.gornaW > 0 && r.depth > 0) {
-        items.push({ type: 'Płyta górna', name: `${baseName} — płyta górna`, w: r.gornaW, h: r.depth, cabinetQty });
+    if (r.gornaW > 0 && r.depthGorna > 0) {
+        items.push({ type: 'Płyta górna', name: `${baseName} — płyta górna`, w: r.gornaW, h: r.depthGorna, cabinetQty });
     }
     if (r.frontW > 0 && r.frontH > 0) {
         items.push({ type: 'Front', name: `${baseName} — front`, w: r.frontW, h: r.frontH, cabinetQty });
