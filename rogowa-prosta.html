@@ -675,9 +675,9 @@ function draw() {
   const rightGap = 2;
 
   // 2. Światło montażowe (wnęka X) wg wzoru z katalogu Blum:
-  // Drzwi:    nałożenie na panel = 12 mm → X = F - 28  (3+9+16)
+  // Drzwi:    nałożenie na panel = 14 mm → X = F - 30  (3+9+18)
   // Szuflady: nałożenie na panel = 16 mm → X = F - 32  (3+9+20)
-  const xOffset = currentType === 'szuflady' ? 32 : 28;
+  const xOffset = currentType === 'szuflady' ? 32 : 30;
   const X = Math.max(0, F - xOffset);
 
   const cabLayer = document.getElementById('cabinetLayer');
