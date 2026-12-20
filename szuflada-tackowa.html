@@ -513,7 +513,10 @@ const BOARD_OFFSET = 36;
 // Wzory wg katalogu Blum Tandem 560H (polka_tackowa.json):
 // płyta dolna: szer = LW - 29, głęb = L - 38
 // płyta górna: szer = LW - 6,  głęb = L + 0
-// front: szer = Zew - 4
+// wzory wg katalogu Blum Tandem 560H (polka_tackowa.json):
+// płyta dolna: szer = LW - 29, głęb = L - 38
+// płyta górna: szer = LW - 6,  głęb = L + 0
+// front wew.:  szer = LW - 6  (jak płyta górna)
 const OFFSETS = { dolnaWidth: 29, gornaWidth: 6, depthDolna: 38, depthGorna: 0, frontGap: 4, rurka: 100 };
 
 const RUNNER_OPTIONS = [270, 300, 350, 400, 450, 500, 550];
@@ -792,8 +795,8 @@ function calcRow(ext, runner, height) {
     const gornaW = intW - OFFSETS.gornaWidth;
     const depthGorna = runner - OFFSETS.depthGorna;
 
-    // Front: szer = Zew - 4 (2mm szczeliny z każdej strony), wys = wybrana wysokość
-    const frontW = ext - OFFSETS.frontGap;
+    // Front wew.: szer = LW - 6 (jak płyta górna), wys = wybrana wysokość
+    const frontW = gornaW;
     const frontH = height;
 
     // Rurka: szer = LW - 100
@@ -840,7 +843,7 @@ function getRowParts(tr) {
         items.push({ type: 'Płyta górna', name: `${baseName} — płyta górna`, w: r.gornaW, h: r.depthGorna, cabinetQty });
     }
     if (r.frontW > 0 && r.frontH > 0) {
-        items.push({ type: 'Front', name: `${baseName} — front`, w: r.frontW, h: r.frontH, cabinetQty });
+        items.push({ type: 'Front wew.', name: `${baseName} — front wew.`, w: r.frontW, h: r.frontH, cabinetQty });
     }
     if (r.rurkaW > 0) {
         items.push({ type: 'Rurka', name: `${baseName} — rurka`, w: r.rurkaW, h: 0, cabinetQty });
@@ -865,7 +868,7 @@ function aggregateParts(allItems) {
         }
     }
     return Array.from(map.values()).sort((a, b) => {
-        const typeOrder = { 'Płyta dolna': 0, 'Płyta górna': 1, 'Front': 2, 'Rurka': 3 };
+        const typeOrder = { 'Płyta dolna': 0, 'Płyta górna': 1, 'Front wew.': 2, 'Rurka': 3 };
         const ta = typeOrder[a.type] ?? 9;
         const tb = typeOrder[b.type] ?? 9;
         if (ta !== tb) return ta - tb;
@@ -901,7 +904,7 @@ function updateSummary() {
 
     const dolne = lastSummaryParts.filter(p => p.type === 'Płyta dolna').sort(sortBySize);
     const gorne = lastSummaryParts.filter(p => p.type === 'Płyta górna').sort(sortBySize);
-    const fronty = lastSummaryParts.filter(p => p.type === 'Front').sort(sortBySize);
+    const fronty = lastSummaryParts.filter(p => p.type === 'Front wew.').sort(sortBySize);
     const rurki = lastSummaryParts.filter(p => p.type === 'Rurka').sort(sortBySize);
 
     const emptyEl = document.getElementById('summaryEmpty');
@@ -940,7 +943,7 @@ function exportCsv() {
     const ordered = [
         ...lastSummaryParts.filter(p => p.type === 'Płyta dolna').sort(sortBySize),
         ...lastSummaryParts.filter(p => p.type === 'Płyta górna').sort(sortBySize),
-        ...lastSummaryParts.filter(p => p.type === 'Front').sort(sortBySize),
+        ...lastSummaryParts.filter(p => p.type === 'Front wew.').sort(sortBySize),
         ...lastSummaryParts.filter(p => p.type === 'Rurka').sort(sortBySize)
     ];
     ordered.forEach(p => {
