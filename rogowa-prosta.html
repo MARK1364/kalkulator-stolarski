@@ -698,12 +698,12 @@ function draw() {
   const frontY = originY + D;
 
   // Światło montażowe (otwór X) — początek w świetle korpusu:
-  const swiatloStartX = rightSideInnerX - X;
-
   // Panel przedni (blenda Y):
+  // Y = K - 2T - X  (całość wewnętrzna minus światło)
   const panelStartX = originX + T;
-  const panelEndX = swiatloStartX;
-  const Y = Math.max(0, panelEndX - panelStartX);
+  const Y = Math.max(0, K - 2 * T - X);
+  const panelEndX = panelStartX + Y;
+  const swiatloStartX = panelEndX;
 
   // Nałożenie frontu na panel przedni:
   const panelOverlap = Math.round(panelEndX - frontStartX);
